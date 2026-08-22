@@ -2,12 +2,6 @@
 
 > A MicroBlaze SoC on Basys3 built around custom AXI4-Lite peripheral IPs (I²C, SPI, UART master). The peripherals are designed in RTL, integrated over an AXI interconnect, and driven by a layered bare-metal firmware stack that runs a stopwatch application on an I²C LCD.
 
-![Verilog](https://img.shields.io/badge/RTL-Verilog-blue)
-![AXI](https://img.shields.io/badge/Bus-AXI4--Lite-purple)
-![MicroBlaze](https://img.shields.io/badge/SoC-MicroBlaze-green)
-![Embedded C](https://img.shields.io/badge/Firmware-Embedded%20C-orange)
-![Tool](https://img.shields.io/badge/Tool-Vivado%20%2F%20Vitis-red)
-
 ---
 
 ## Overview
