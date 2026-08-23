@@ -146,7 +146,7 @@ The stopwatch base tick comes from a hardware timer interrupt (prescaler/auto-re
 
 ```
 axi-microblaze-soc/
-├── rtl/                # Custom AXI4-Lite peripheral RTL (I²C / SPI / UART master)
+├── rtl/                # Custom AXI4-Lite peripheral RTL (I2C / SPI / UART master)
 ├── bd/                 # Vivado block design export (design_1) + wrapper
 ├── fw/                 # Bare-metal firmware (layered)
 │   ├── hal/            #   Register-level HAL: I2C, SPI, UART, TMR, GPIO
