@@ -1,4 +1,4 @@
-# AXI-Based MicroBlaze SoC — Custom I²C / SPI / UART Peripherals
+# AXI-Based MicroBlaze SoC — Custom I2C / SPI / UART Peripherals
 
 > A MicroBlaze SoC on Basys3 built around custom AXI4-Lite peripheral IPs (I2C, SPI, UART master). The peripherals are designed in RTL, integrated over an AXI interconnect, and driven by a layered bare-metal firmware stack that runs a stopwatch application on an I2C LCD.
 
@@ -145,21 +145,74 @@ The stopwatch base tick comes from a hardware timer interrupt (prescaler/auto-re
 ## Repository Structure
 
 ```
-axi-microblaze-soc/
-├── rtl/                # Custom AXI4-Lite peripheral RTL (I2C / SPI / UART master)
-├── bd/                 # Vivado block design export (design_1) + wrapper
-├── fw/                 # Bare-metal firmware (layered)
-│   ├── hal/            #   Register-level HAL: I2C, SPI, UART, TMR, GPIO
-│   ├── driver/         #   Device drivers: LCD, Button, LED, FND
-│   ├── common/         #   delay, interrupt setup
-│   ├── ap/StopWatch/   #   Stopwatch application (STOP/RUN/CLEAR FSM)
-│   ├── main.c          #   Init + super-loop wiring peripherals together
-│   └── lscript.ld      #   MicroBlaze linker script
-└── docs/               # Block diagram, waveforms, result captures
+soc_axi_microblaze/
+├── rtl/                    # Hand-written reference RTL for each peripheral
+│   ├── gpio.v
+│   ├── i2c_master.v
+│   ├── i2c_transaction.v
+│   ├── spi_master.v
+│   ├── timer.v
+│   └── uart.v
+├── ip_repo/                 # Pre-packaged AXI4-Lite IPs consumed by the block design
+│   ├── gpio_1.0/
+│   ├── i2c_master_1.0/
+│   ├── spi_master_1.0/
+│   ├── timer_1.0/
+│   └── uart_1.0/            #   each: component.xml, hdl/, drivers/, xgui/, bd/, example_designs/
+├── bd/
+│   ├── design_1.tcl         # Block design exported with write_bd_tcl
+│   └── design_1_wrapper.v   # HDL top-level wrapper (committed, not regenerated via make_wrapper)
+├── xdc/
+│   └── Basys-3-Master.xdc   # Basys3 pin / clock constraints
+├── fw/                      # Bare-metal firmware (layered)
+│   ├── hal/                 #   Register-level HAL: I2C, SPI, UART, TMR, GPIO
+│   ├── driver/              #   Device drivers: LCD, Button, LED, FND
+│   ├── common/               #   delay, interrupt setup
+│   ├── ap/StopWatch/         #   Stopwatch application (STOP/RUN/CLEAR FSM)
+│   ├── main.c                #   Init + super-loop wiring peripherals together
+│   └── lscript.ld            #   MicroBlaze linker script
+├── docs/                     # Block diagram, waveforms, result captures
+└── build.tcl                 # Regenerates the Vivado project from the sources above
 ```
 
-> Note: the custom peripheral RTL lives in `rtl/`. Package each controller as an
-> AXI4-Lite IP in Vivado and connect it to MicroBlaze in the block design under `bd/`.
+---
+
+## Build & Usage
+
+### 1. Hardware — regenerate the Vivado project
+
+**Requirements:** Vivado 2020.2 (`bd/design_1.tcl` is version-pinned to the tool that exported it).
+
+```tcl
+# From the Vivado Tcl Shell (or the Tcl Console inside the Vivado GUI)
+cd <repo>/soc_axi_microblaze
+source build.tcl
+```
+
+`build.tcl` rebuilds everything under the git-ignored `vivado_prj/`:
+1. registers `ip_repo/` so the block design can resolve the custom GPIO / I2C / SPI / Timer / UART IPs
+2. adds the `xdc/` constraints
+3. rebuilds the `design_1` block design from `bd/design_1.tcl`
+4. adds the committed `bd/design_1_wrapper.v` and sets it as the top module
+
+Once it finishes, open `vivado_prj/soc.xpr` and run synthesis → implementation → **Generate Bitstream** as usual.
+
+### 2. Export the hardware platform for firmware
+
+After a successful bitstream build, in Vivado:
+`File → Export → Export Hardware` (include bitstream) to produce an `.xsa`.
+
+### 3. Firmware — build with Vitis
+
+1. Create a Vitis workspace, import the exported `.xsa` as a platform, then create a standalone Domain and an Application project on top of it.
+2. Replace the generated `src/` with the sources under `fw/` (`hal/`, `driver/`, `common/`, `ap/`, `main.c`), and swap the auto-generated linker script for `fw/lscript.ld`.
+3. Build the application, then **Program Device** and run/launch a debug session to flash it onto the Basys3.
+
+### 4. Bring-up check
+
+- **UART**: connect over the USB-UART bridge; `uart_0`'s loopback path can be used to sanity-check the link.
+- **I2C**: a 16×2 character LCD on the `sda`/`scl` pins is required to see the stopwatch output.
+- **Buttons / LEDs / FND**: wired through the four `GPIOA`–`GPIOD` ports per `xdc/Basys-3-Master.xdc`.
 
 ---
 
