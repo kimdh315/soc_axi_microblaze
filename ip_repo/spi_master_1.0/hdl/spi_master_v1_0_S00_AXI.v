@@ -1,7 +1,7 @@
 
 `timescale 1 ns / 1 ps
 
-module spi_master_v1_1_S00_AXI #(
+module spi_master_v1_0_S00_AXI #(
     // Users to add parameters here
 
     // User parameters ends
